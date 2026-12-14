@@ -36,7 +36,7 @@ export function drawTile(ctx, ch, x, y, palette, time) {
   const { x: cx, y: cy } = iso(x, y, height);
   // Cliff sides for raised tiles and water banks.
   if (height > 0 || ch === 'W' || ch === 'L') {
-    const drop = height > 0 ? height * HEIGHT_PX + 6 : 7;
+    const drop = height > 0 ? height * HEIGHT_PX + 2 : 6;
     ctx.fillStyle = shade(palette.side, -18);
     ctx.beginPath();
     ctx.moveTo(cx - TILE_W / 2, cy); ctx.lineTo(cx, cy + TILE_H / 2);

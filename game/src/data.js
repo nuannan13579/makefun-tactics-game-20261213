@@ -294,6 +294,6 @@ export const PALETTES = {
             hill: '#8a9e62', water: '#4a5ab8', road: '#c0a888', ash: '#8a8078', side: '#4a3448', fog: 'rgba(216,122,92,0.10)' },
   ash:    { sky: ['#3a3230', '#6e5648', '#c88a5c'], plain: '#9a9e6a', plain2: '#8e925e', forest: '#5c7a4e',
             hill: '#a89a72', water: '#4a7a9e', road: '#c8b494', ash: '#7a7268', side: '#54443a', fog: 'rgba(200,138,92,0.12)' },
-  ember:  { sky: ['#180e14', '#3c1620', '#8e2f22'], plain: '#6e6a58', plain2: '#625e4e', forest: '#3a4a3c',
-            hill: '#7e7460', water: '#3c4a6e', road: '#9a8a76', ash: '#5e5852', side: '#3a2c28', fog: 'rgba(255,120,60,0.10)' },
+  ember:  { sky: ['#180e14', '#3c1620', '#8e2f22'], plain: '#7d7466', plain2: '#655c50', forest: '#3a4a3c',
+            hill: '#93866c', water: '#3c4a6e', road: '#a8947c', ash: '#4e4a4c', side: '#3a2c28', fog: 'rgba(255,120,60,0.10)' },
 };

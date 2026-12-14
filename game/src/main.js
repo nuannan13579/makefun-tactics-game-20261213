@@ -17,7 +17,7 @@ const S = {
   time: 0, mouse: { x: 0, y: 0 }, buttons: [],
   battle: null, chapterIdx: 0, skirmishWave: 0, skirmishSeed: 7,
   party: {}, gold: 400, tonics: 0, unlocked: 0,
-  selected: null, reach: null, mode: 'idle', // idle|menu|target|aoe|healtarget
+  selected: null, reach: null, inspect: null, mode: 'idle', // idle|menu|target|aoe|healtarget
   skillMode: null, hoverTile: null, cursor: { x: 0, y: 0 },
   danger: false, dangerSet: null, busy: false, banner: null,
   particles: [], floaters: [], shake: 0, speed: 1,
@@ -68,12 +68,13 @@ function boardTransform() {
   const b = S.battle;
   const minX = iso(0, b.h - 1).x - TILE_W / 2, maxX = iso(b.w - 1, 0).x + TILE_W / 2;
   const minY = iso(0, 0).y - TILE_H / 2 - 70, maxY = iso(b.w - 1, b.h - 1).y + TILE_H / 2 + 16;
-  const areaW = 952, areaH = 612;
+  const inBattle = S.screen === 'battle';
+  const areaW = inBattle ? 952 : 1280, areaH = inBattle ? 612 : 700;
   const scale = Math.min(areaW / (maxX - minX), areaH / (maxY - minY), 1.12);
   return {
     scale,
     ox: (areaW - (maxX - minX) * scale) / 2 - minX * scale,
-    oy: 96 + (areaH - (maxY - minY) * scale) / 2 - minY * scale,
+    oy: (inBattle ? 96 : 6) + (areaH - (maxY - minY) * scale) / 2 - minY * scale,
   };
 }
 function tileCenter(x, y) {
@@ -457,6 +458,16 @@ function drawBoard() {
         'rgba(255,80,60,0.30)', 'rgba(255,140,110,0.9)');
     }
   }
+  if (S.inspect && S.inspect.alive && S.mode === 'idle') {
+    const reach = b.reachable(S.inspect);
+    for (const node of reach.values()) {
+      drawHighlight(ctx, node.x, node.y, b.terrainAt(node.x, node.y).height,
+        'rgba(255,150,90,0.20)', 'rgba(255,180,120,0.55)');
+      for (const t of b.attackTilesFrom(S.inspect, node.x, node.y)) {
+        drawHighlight(ctx, t.x, t.y, b.terrainAt(t.x, t.y).height, 'rgba(255,60,50,0.13)', null);
+      }
+    }
+  }
   if (S.mode === 'target' || S.mode === 'healtarget' || S.mode === 'aoe') {
     const unit = S.selected;
     const tiles = S.mode === 'aoe'
@@ -637,7 +648,7 @@ function drawBattleHud() {
   const px = 964, pw = 304;
   const hoverUnit = S.hoverTile ? b.unitAt(S.hoverTile.x, S.hoverTile.y) : null;
   const focus = (S.mode === 'target' && hoverUnit && hoverUnit.team === 'enemy') ? null
-    : (S.selected ?? hoverUnit);
+    : (S.selected ?? S.inspect ?? hoverUnit);
   let py = 10;
   if (S.mode === 'target' && S.selected && hoverUnit && hoverUnit.team === 'enemy'
       && targetsInRange(S.selected, 'enemy').includes(hoverUnit)) {
@@ -1018,7 +1029,9 @@ function drawEnding() {
         ? `Wave ${S.skirmishWave} broken. The company catches its breath — the next wave is already gathering.`
         : `${b.chapter.title.split('—')[1].trim()} is won in ${b.turn} turns. The company marches on, stronger than before.`;
     wrap(lines, W / 2, 282, 540, 17, '#f2ead8', 25, 'center');
-    text(`Spoils: ${e.gold} gold`, W / 2, 392, 19, '#ffd76a', 'center', 800);
+    const fallen = 7 - b.alive('player').length;
+    const rank = fallen === 0 && b.turn <= 8 ? 'S' : fallen <= 1 && b.turn <= 12 ? 'A' : fallen <= 3 ? 'B' : 'C';
+    text(`Rank ${rank} · Spoils: ${e.gold} gold`, W / 2, 392, 19, '#ffd76a', 'center', 800);
     const survivors = b.alive('player').map(u => `${u.name} Lv${u.level}`).join(' · ');
     wrap(survivors, W / 2, 428, 560, 14.5, '#b8c8e4', 21, 'center');
     if (e.skirmish) {
@@ -1072,6 +1085,16 @@ canvas.addEventListener('click', ev => {
 });
 canvas.addEventListener('contextmenu', ev => {
   ev.preventDefault();
+  if (S.inspect && S.inspect.alive && S.mode === 'idle') {
+    const reach = b.reachable(S.inspect);
+    for (const node of reach.values()) {
+      drawHighlight(ctx, node.x, node.y, b.terrainAt(node.x, node.y).height,
+        'rgba(255,150,90,0.20)', 'rgba(255,180,120,0.55)');
+      for (const t of b.attackTilesFrom(S.inspect, node.x, node.y)) {
+        drawHighlight(ctx, t.x, t.y, b.terrainAt(t.x, t.y).height, 'rgba(255,60,50,0.13)', null);
+      }
+    }
+  }
   if (S.mode === 'target' || S.mode === 'healtarget' || S.mode === 'aoe') { S.mode = 'menu'; S.skillMode = null; }
   else if (S.mode === 'idle') { S.selected = null; S.reach = null; }
 });
@@ -1097,7 +1120,14 @@ async function handleTileClick(tile) {
     return;
   }
   if (S.mode !== 'idle') return;
+  if (clicked && clicked.team === 'enemy') {
+    S.inspect = S.inspect === clicked ? null : clicked;
+    S.selected = null; S.reach = null;
+    sfx.select();
+    return;
+  }
   if (clicked && clicked.team === 'player' && !clicked.acted) {
+    S.inspect = null;
     S.selected = clicked;
     S.reach = b.reachable(clicked);
     sfx.select();
